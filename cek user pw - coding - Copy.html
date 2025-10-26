@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pencarian Username Siswa - Google Sheets</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body class="h-full bg-gradient-to-br from-blue-50 to-indigo-100 font-sans">
+    <main class="min-h-full p-4">
+        <!-- Connection Status -->
+        <div id="connectionStatus" class="max-w-4xl mx-auto mb-6">
+            <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                <div class="flex items-center">
+                    <svg class="w-4 h-4 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <p class="text-green-800 text-sm">✅ Terhubung ke Google Sheets - Siap digunakan!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="max-w-4xl mx-auto mb-6">
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <div class="flex justify-center space-x-4">
+                    <button id="studentModeBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold">
+                        Siswa
+                    </button>
+                    <button id="adminModeBtn" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg font-semibold">
+                        Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interface Siswa -->
+        <div id="studentInterface" class="max-w-md mx-auto">
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <header class="text-center mb-8">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Username dan Password GLADIBERSIH TKA TP 2025/2026</h1>
+                    <p class="text-gray-600">Masukkan NIS untuk mendapatkan username dan password Anda</p>
+                </header>
+
+                <form id="searchForm" class="space-y-6">
+                    <div>
+                        <label for="nisInput" class="block text-sm font-medium text-gray-700 mb-2">
+                            Nomor Induk Siswa (NIS)
+                        </label>
+                        <input 
+                            type="text" 
+                            id="nisInput" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-lg"
+                            placeholder="Contoh: 2024001"
+                            required
+                        >
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        id="searchBtn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Cari Username & Password
+                    </button>
+                </form>
+
+                <!-- Loading -->
+                <div id="loadingArea" class="mt-6 hidden">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div class="flex items-center justify-center">
+                            <svg class="animate-spin h-5 w-5 text-blue-600 mr-2" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <p class="text-blue-800 text-sm">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area hasil pencarian -->
+                <div id="resultArea" class="mt-6 hidden">
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                        <div class="flex items-center mb-3">
+                            <svg class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <h3 class="text-lg font-semibold text-green-800">Data Ditemukan</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <span class="text-sm font-medium text-gray-600">Nama:</span>
+                                <p id="studentName" class="text-gray-800 font-semibold"></p>
+                            </div>
+                            <div>
+                                <span class="text-sm font-medium text-gray-600">Kelas:</span>
+                                <p id="studentClass" class="text-gray-800 font-semibold"></p>
+                            </div>
+                            <div>
+                                <span class="text-sm font-medium text-gray-600">Username:</span>
+                                <p id="studentUsername" class="text-blue-600 font-bold text-lg bg-blue-50 px-3 py-2 rounded border"></p>
+                            </div>
+                            <div>
+                                <span class="text-sm font-medium text-gray-600">Password:</span>
+                                <p id="studentPassword" class="text-green-600 font-bold text-lg bg-green-50 px-3 py-2 rounded border"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area error -->
+                <div id="errorArea" class="mt-6 hidden">
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 text-red-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p id="errorMessage" class="text-red-800 font-medium">NIS tidak ditemukan. Periksa kembali nomor yang dimasukkan.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interface Admin -->
+        <div id="adminInterface" class="max-w-6xl mx-auto hidden">
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <header class="text-center mb-8">
+                    <div class="bg-green-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Panel Admin - Google Sheets</h1>
+                    <p class="text-gray-600">Kelola data siswa dengan sinkronisasi Google Sheets</p>
+                </header>
+
+                <!-- Dashboard Analytics -->
+                <div id="analyticsSection" class="mb-8">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            Dashboard Analytics
+                            <button id="refreshDataBtn" class="ml-auto bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                                🔄 Refresh
+                            </button>
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-white rounded-lg p-4 border">
+                                <div class="text-2xl font-bold text-blue-600" id="totalStudents">-</div>
+                                <div class="text-sm text-gray-600">Total Siswa</div>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 border">
+                                <div class="text-2xl font-bold text-green-600" id="checkedStudents">-</div>
+                                <div class="text-sm text-gray-600">Sudah Cek Username</div>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 border">
+                                <div class="text-2xl font-bold text-red-600" id="uncheckedStudents">-</div>
+                                <div class="text-sm text-gray-600">Belum Cek Username</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Actions -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Kelola Data Siswa</h3>
+                        <div class="flex space-x-3">
+                            <button 
+                                type="button" 
+                                id="downloadTemplateBtn"
+                                class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-4-4m4 4l4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>Download Template</span>
+                            </button>
+                            <button 
+                                type="button" 
+                                id="clearSheetsBtn"
+                                class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center space-x-2"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                <span>Hapus Data Sheets</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Upload CSV -->
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                        <h4 class="text-sm font-semibold text-yellow-800 mb-2">📋 Upload CSV ke Google Sheets:</h4>
+                        <div class="bg-white border rounded p-3 text-sm font-mono mb-3">
+                            <div class="text-gray-600 mb-1">Format CSV:</div>
+                            <div class="text-blue-600 font-semibold">NIS,Nama,Kelas,Username,Password</div>
+                        </div>
+                        <div class="flex space-x-3">
+                            <input type="file" id="csvFileInput" accept=".csv" class="flex-1 px-3 py-2 border border-gray-300 rounded text-sm">
+                            <button id="uploadCsvBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
+                                Upload ke Sheets
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status upload -->
+                <div id="uploadStatus" class="mb-6 hidden">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <p id="uploadMessage" class="text-blue-800 text-sm"></p>
+                    </div>
+                </div>
+
+                <!-- Data Preview -->
+                <div id="dataPreview" class="hidden">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Data dari Google Sheets</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white border border-gray-200 rounded-lg">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NIS</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataTableBody" class="bg-white divide-y divide-gray-200">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Configuration - URL Google Apps Script sudah tertanam
+        const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxhxFkR40TQ4MjxlxR8JFrhN_PwTPcjv4Bbb8HcHpZXopq5qKtSBPUM6tk2jgVjGszx/exec';
+        let studentDatabase = {};
+        let studentAccessLog = JSON.parse(localStorage.getItem('accessLog') || '{}');
+
+        // UI Elements
+        const elements = {
+            connectionStatus: document.getElementById('connectionStatus'),
+            studentInterface: document.getElementById('studentInterface'),
+            adminInterface: document.getElementById('adminInterface'),
+            searchForm: document.getElementById('searchForm'),
+            loadingArea: document.getElementById('loadingArea'),
+            resultArea: document.getElementById('resultArea'),
+            errorArea: document.getElementById('errorArea')
+        };
+
+        // Mode switching
+        document.getElementById('studentModeBtn').addEventListener('click', function() {
+            switchToStudentMode();
+        });
+
+        document.getElementById('adminModeBtn').addEventListener('click', function() {
+            showAdminLogin();
+        });
+
+        // Search form
+        elements.searchForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await searchStudent();
+        });
+
+        // Admin functions
+        document.getElementById('refreshDataBtn').addEventListener('click', async () => {
+            await loadAllData();
+        });
+
+        document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+            downloadTemplate();
+        });
+
+        document.getElementById('clearSheetsBtn').addEventListener('click', () => {
+            showClearConfirmation();
+        });
+
+        document.getElementById('uploadCsvBtn').addEventListener('click', async () => {
+            await uploadCsvToSheets();
+        });
+
+        // Functions
+        function switchToStudentMode() {
+            elements.studentInterface.classList.remove('hidden');
+            elements.adminInterface.classList.add('hidden');
+            document.getElementById('studentModeBtn').classList.add('bg-blue-600', 'text-white');
+            document.getElementById('studentModeBtn').classList.remove('bg-gray-300', 'text-gray-700');
+            document.getElementById('adminModeBtn').classList.add('bg-gray-300', 'text-gray-700');
+            document.getElementById('adminModeBtn').classList.remove('bg-blue-600', 'text-white');
+        }
+
+        function showAdminLogin() {
+            const passwordModal = document.createElement('div');
+            passwordModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            passwordModal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 w-96 max-w-md mx-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Hanya ADMIN yang bisa akses</h3>
+                    <p class="text-gray-600 mb-4">Masukkan password admin untuk melanjutkan:</p>
+                    <input type="password" id="adminPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-4" placeholder="Password admin">
+                    <div class="flex space-x-3">
+                        <button id="cancelAdmin" class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">Batal</button>
+                        <button id="confirmAdmin" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Masuk</button>
+                    </div>
+                    <div id="passwordError" class="mt-3 text-red-600 text-sm hidden">Password salah. Silakan coba lagi.</div>
+                </div>
+            `;
+            
+            document.body.appendChild(passwordModal);
+            document.getElementById('adminPassword').focus();
+            
+            document.getElementById('confirmAdmin').addEventListener('click', function() {
+                const password = document.getElementById('adminPassword').value;
+                if (password === 'josgandoskurikulumsmanda') {
+                    switchToAdminMode();
+                    document.body.removeChild(passwordModal);
+                } else {
+                    document.getElementById('passwordError').classList.remove('hidden');
+                    document.getElementById('adminPassword').value = '';
+                    document.getElementById('adminPassword').focus();
+                }
+            });
+            
+            document.getElementById('cancelAdmin').addEventListener('click', function() {
+                document.body.removeChild(passwordModal);
+            });
+            
+            document.getElementById('adminPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('confirmAdmin').click();
+                }
+            });
+        }
+
+        function switchToAdminMode() {
+            elements.adminInterface.classList.remove('hidden');
+            elements.studentInterface.classList.add('hidden');
+            document.getElementById('adminModeBtn').classList.add('bg-blue-600', 'text-white');
+            document.getElementById('adminModeBtn').classList.remove('bg-gray-300', 'text-gray-700');
+            document.getElementById('studentModeBtn').classList.add('bg-gray-300', 'text-gray-700');
+            document.getElementById('studentModeBtn').classList.remove('bg-blue-600', 'text-white');
+            loadAllData();
+        }
+
+        async function searchStudent() {
+            const nis = document.getElementById('nisInput').value.trim();
+            if (!nis) return;
+
+            showLoading();
+
+            try {
+                const response = await fetch(`${SHEETS_URL}?nis=${nis}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    showError('NIS tidak ditemukan. Periksa kembali nomor yang dimasukkan.');
+                } else {
+                    // Log access
+                    studentAccessLog[nis] = new Date().toISOString();
+                    localStorage.setItem('accessLog', JSON.stringify(studentAccessLog));
+                    
+                    showResult(data.nama, data.kelas, data.username, data.password);
+                }
+            } catch (error) {
+                showError('Terjadi kesalahan saat mengakses Google Sheets. Periksa koneksi internet.');
+            }
+
+            hideLoading();
+        }
+
+        async function loadAllData() {
+            try {
+                showUploadStatus('Memuat data dari Google Sheets...', 'info');
+                const response = await fetch(`${SHEETS_URL}?action=getAll`);
+                const data = await response.json();
+                
+                console.log('Data dari Google Sheets:', data); // Debug log
+                
+                if (Array.isArray(data) && data.length > 0) {
+                    studentDatabase = {};
+                    data.forEach(student => {
+                        // Handle berbagai format field name yang mungkin
+                        const nis = student.nis || student.NIS || student['0'];
+                        const nama = student.nama || student.Nama || student.name || student['1'];
+                        const kelas = student.kelas || student.Kelas || student.class || student['2'];
+                        const username = student.username || student.Username || student['3'];
+                        const password = student.password || student.Password || student['4'];
+                        
+                        if (nis) {
+                            studentDatabase[nis] = {
+                                nama: nama || 'Tidak ada nama',
+                                kelas: kelas || 'Tidak ada kelas',
+                                username: username || 'Tidak ada username',
+                                password: password || 'Tidak ada password'
+                            };
+                        }
+                    });
+                    updateDataPreview();
+                    updateAnalytics();
+                    showUploadStatus(`Berhasil memuat ${Object.keys(studentDatabase).length} data siswa.`, 'success');
+                } else {
+                    showUploadStatus('Tidak ada data ditemukan di Google Sheets. Upload data terlebih dahulu.', 'error');
+                    studentDatabase = {};
+                    updateDataPreview();
+                    updateAnalytics();
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showUploadStatus('Gagal memuat data dari Google Sheets. Periksa koneksi internet.', 'error');
+            }
+        }
+
+        async function uploadCsvToSheets() {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showUploadStatus('Silakan pilih file CSV terlebih dahulu.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split('\n');
+                    let successCount = 0;
+                    let errorCount = 0;
+
+                    const startIndex = lines[0] && lines[0].toLowerCase().includes('nis') ? 1 : 0;
+
+                    for (let i = startIndex; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (line) {
+                            const parts = line.split(',').map(part => part.trim().replace(/['"]/g, ''));
+                            
+                            if (parts.length >= 5) {
+                                const [nis, nama, kelas, username, password] = parts;
+                                
+                                if (nis && nama && kelas && username && password) {
+                                    try {
+                                        await fetch(SHEETS_URL, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({
+                                                action: 'add',
+                                                nis, nama, kelas, username, password
+                                            })
+                                        });
+                                        successCount++;
+                                    } catch (error) {
+                                        errorCount++;
+                                    }
+                                } else {
+                                    errorCount++;
+                                }
+                            } else {
+                                errorCount++;
+                            }
+                        }
+                    }
+
+                    if (successCount > 0) {
+                        showUploadStatus(`Berhasil upload ${successCount} data ke Google Sheets.${errorCount > 0 ? ` ${errorCount} baris diabaikan.` : ''}`, 'success');
+                        await loadAllData();
+                        fileInput.value = '';
+                    } else {
+                        showUploadStatus('Tidak ada data yang berhasil diupload.', 'error');
+                    }
+
+                } catch (error) {
+                    showUploadStatus('Terjadi kesalahan saat memproses file.', 'error');
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function showClearConfirmation() {
+            const confirmModal = document.createElement('div');
+            confirmModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            confirmModal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 w-96 max-w-md mx-4">
+                    <div class="flex items-center mb-4">
+                        <svg class="w-6 h-6 text-red-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                        <h3 class="text-lg font-semibold text-gray-800">Konfirmasi Hapus Data</h3>
+                    </div>
+                    <p class="text-gray-600 mb-6">Apakah Anda yakin ingin menghapus SEMUA data di Google Sheets? Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="flex space-x-3">
+                        <button id="cancelClear" class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">Batal</button>
+                        <button id="confirmClear" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Hapus Semua</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(confirmModal);
+            
+            document.getElementById('confirmClear').addEventListener('click', async function() {
+                try {
+                    await fetch(SHEETS_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'clear' })
+                    });
+                    
+                    studentDatabase = {};
+                    studentAccessLog = {};
+                    localStorage.setItem('accessLog', '{}');
+                    updateDataPreview();
+                    updateAnalytics();
+                    showUploadStatus('Semua data di Google Sheets berhasil dihapus.', 'success');
+                } catch (error) {
+                    showUploadStatus('Gagal menghapus data di Google Sheets.', 'error');
+                }
+                document.body.removeChild(confirmModal);
+            });
+            
+            document.getElementById('cancelClear').addEventListener('click', function() {
+                document.body.removeChild(confirmModal);
+            });
+        }
+
+        function downloadTemplate() {
+            const csvContent = `NIS,Nama,Kelas,Username,Password
+2024001,Ahmad Rizki,X-1,ahmad.rizki,pass123
+2024002,Siti Nurhaliza,X-2,siti.nurhaliza,siti456
+2024003,Budi Santoso,XI-1,budi.santoso,budi789`;
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'template_data_siswa.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showUploadStatus('Template berhasil didownload!', 'success');
+        }
+
+        function showLoading() {
+            elements.loadingArea.classList.remove('hidden');
+            elements.resultArea.classList.add('hidden');
+            elements.errorArea.classList.add('hidden');
+        }
+
+        function hideLoading() {
+            elements.loadingArea.classList.add('hidden');
+        }
+
+        function showResult(name, studentClass, username, password) {
+            document.getElementById('studentName').textContent = name;
+            document.getElementById('studentClass').textContent = studentClass;
+            document.getElementById('studentUsername').textContent = username;
+            document.getElementById('studentPassword').textContent = password;
+            elements.resultArea.classList.remove('hidden');
+            elements.errorArea.classList.add('hidden');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            elements.resultArea.classList.add('hidden');
+            elements.errorArea.classList.remove('hidden');
+        }
+
+        function updateDataPreview() {
+            const tableBody = document.getElementById('dataTableBody');
+            const dataPreview = document.getElementById('dataPreview');
+            
+            tableBody.innerHTML = '';
+            
+            const entries = Object.entries(studentDatabase);
+            if (entries.length > 0) {
+                entries.forEach(([nis, data]) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-4 py-2 text-sm text-gray-900">${nis}</td>
+                        <td class="px-4 py-2 text-sm text-gray-900">${data.nama || ''}</td>
+                        <td class="px-4 py-2 text-sm text-gray-900">${data.kelas || ''}</td>
+                        <td class="px-4 py-2 text-sm text-gray-900">${data.username || ''}</td>
+                        <td class="px-4 py-2">
+                            <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                Aktif
+                            </span>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                dataPreview.classList.remove('hidden');
+            } else {
+                dataPreview.classList.add('hidden');
+            }
+        }
+
+        function updateAnalytics() {
+            const totalStudents = Object.keys(studentDatabase).length;
+            const checkedStudents = Object.keys(studentAccessLog).length;
+            const uncheckedStudents = totalStudents - checkedStudents;
+
+            document.getElementById('totalStudents').textContent = totalStudents;
+            document.getElementById('checkedStudents').textContent = checkedStudents;
+            document.getElementById('uncheckedStudents').textContent = uncheckedStudents;
+        }
+
+        function showUploadStatus(message, type) {
+            const statusDiv = document.getElementById('uploadStatus');
+            
+            if (type === 'success') {
+                statusDiv.innerHTML = `<div class="bg-green-50 border border-green-200 rounded-lg p-3"><p class="text-green-800 text-sm">${message}</p></div>`;
+            } else if (type === 'info') {
+                statusDiv.innerHTML = `<div class="bg-blue-50 border border-blue-200 rounded-lg p-3"><p class="text-blue-800 text-sm">${message}</p></div>`;
+            } else {
+                statusDiv.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-lg p-3"><p class="text-red-800 text-sm">${message}</p></div>`;
+            }
+            
+            statusDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Load data on page load
+        loadAllData();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9910c70f27634dbc',t:'MTc2MDg4MjE3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
